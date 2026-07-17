@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>旅遊預算規劃</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --primary: #4f46e5;
+      --primary-light: #e0e7ff;
+      --danger: #ef4444;
+      --border: #e2e8f0;
+      --shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .wrap {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 32px 18px 56px;
+    }
+    header { text-align: center; margin-bottom: 28px; }
+    header h1 { margin: 0 0 6px; font-size: 2rem; font-weight: 700; }
+    header p { margin: 0; color: var(--muted); }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+    .card h2 { margin: 0 0 16px; font-size: 1.1rem; font-weight: 600; }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    @media (min-width: 600px) { .summary { grid-template-columns: repeat(4, 1fr); } }
+    .tile {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+    .tile .label { font-size: .75rem; color: var(--muted); margin-bottom: 4px; }
+    .tile .value { font-size: 1.4rem; font-weight: 700; }
+    .tile.main { background: var(--primary); color: white; }
+    .tile.main .label { color: rgba(255,255,255,.8); }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    .meta-grid label { display: block; font-size: .78rem; color: var(--muted); margin-bottom: 4px; }
+    .meta-grid input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+      color: var(--text);
+      font-size: .95rem;
+      outline: none;
+    }
+    .meta-grid input:focus { border-color: var(--primary); }
+
+    .category {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+    .cat-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .cat-header h3 { margin: 0; font-size: 1rem; font-weight: 600; }
+    .cat-total { font-weight: 700; color: var(--primary); }
+
+    .progress {
+      height: 6px;
+      background: var(--bg);
+      border-radius: 999px;
+      margin-bottom: 10px;
+      overflow: hidden;
+    }
+    .progress-bar { height: 100%; border-radius: 999px; transition: width .3s ease; }
+
+    .item-row {
+      display: grid;
+      grid-template-columns: 1fr 110px 38px;
+      gap: 8px;
+      margin-bottom: 8px;
+      align-items: center;
+    }
+    .item-row input {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--text);
+      font-size: .9rem;
+      outline: none;
+    }
+    .item-row input:focus { border-color: var(--primary); }
+    .item-row input[type="number"] { text-align: right; }
+    .del-btn {
+      height: 36px;
+      border: none;
+      border-radius: 8px;
+      background: #fee2e2;
+      color: var(--danger);
+      cursor: pointer;
+      font-size: .9rem;
+    }
+    .add-btn {
+      width: 100%;
+      padding: 8px;
+      border: 1px dashed var(--border);
+      background: transparent;
+      color: var(--muted);
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: .85rem;
+      margin-top: 4px;
+    }
+    .add-btn:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
+
+    .chart-section { text-align: center; }
+    #chartCanvas { max-width: 220px; }
+    .legend {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 12px;
+      margin-top: 16px;
+      font-size: .8rem;
+    }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; }
+    .legend-item span:last-child { margin-left: auto; }
+
+    .btn-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      flex: 1 1 100px;
+      padding: 10px 12px;
+      border: none;
+      border-radius: 10px;
+      font-size: .85rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: white;
+    }
+    .btn.primary { background: var(--primary); }
+    .btn.secondary { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+    .btn:hover { opacity: .9; }
+
+    .tips {
+      background: #f0fdf4;
+      border-left: 4px solid #22c55e;
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: .85rem;
+      color: #166534;
+    }
+    .tips ul { margin: 6px 0 0; padding-left: 18px; }
+
+    input[type="file"] { display: none; }
+    .empty { color: var(--muted); text-align: center; padding: 8px 0; font-size: .85rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>🗺️ 旅遊預算規劃</h1>
+      <p>填入各項支出，自動計算總預算與人均花費</p>
+    </header>
+
+    <section class="summary">
+      <div class="tile main">
+        <div class="label">總預算</div>
+        <div class="value" id="grandTotal">$0</div>
+      </div>
+      <div class="tile">
+        <div class="label">人均</div>
+        <div class="value" id="perPerson">$0</div>
+      </div>
+      <div class="tile">
+        <div class="label">天數</div>
+        <div class="value" id="daysDisplay">0</div>
+      </div>
+      <div class="tile">
+        <div class="label">日均</div>
+        <div class="value" id="dailyAvg">$0</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>行程設定</h2>
+      <div class="meta-grid">
+        <div>
+          <label for="tripName">行程名稱</label>
+          <input id="tripName" placeholder="例如：東京 5 日遊" />
+        </div>
+        <div>
+          <label for="currency">幣別</label>
+          <input id="currency" value="TWD" placeholder="TWD" />
+        </div>
+        <div>
+          <label for="travelers">人數</label>
+          <input id="travelers" type="number" min="1" value="1" />
+        </div>
+        <div>
+          <label for="days">天數</label>
+          <input id="days" type="number" min="1" value="5" />
+        </div>
+      </div>
+    </section>
+
+    <section class="card chart-section">
+      <h2>支出佔比</h2>
+      <canvas id="chartCanvas" width="220" height="220"></canvas>
+      <div class="legend" id="legend"></div>
+    </section>
+
+    <div id="categories"></div>
+
+    <section class="card">
+      <h2>預算建議</h2>
+      <div class="tips">
+        <strong>常見分配比例：</strong>
+        <ul>
+          <li>交通 + 機票：30-40%</li>
+          <li>住宿：25-35%</li>
+          <li>餐飲：15-20%</li>
+          <li>景點 / 活動：10-15%</li>
+          <li>備用金：建議 5-10%</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>資料管理</h2>
+      <div class="btn-bar">
+        <button class="btn primary" id="saveBtn">💾 儲存</button>
+        <button class="btn secondary" id="exportBtn">📤 匯出</button>
+        <button class="btn secondary" id="importBtn">📥 匯入</button>
+        <button class="btn secondary" id="resetBtn">🔄 重置</button>
+      </div>
+      <input type="file" id="fileInput" accept=".json" />
+    </section>
+  </div>
+
+  <script>
+    const categories = [
+      { key: 'flight', name: '✈️ 機票', color: '#3b82f6' },
+      { key: 'hotel', name: '🏨 住宿', color: '#8b5cf6' },
+      { key: 'transport', name: '🚆 當地交通', color: '#10b981' },
+      { key: 'food', name: '🍜 餐飲', color: '#f59e0b' },
+      { key: 'activity', name: '🎫 景點 / 活動', color: '#ec4899' },
+      { key: 'shopping', name: '🛍️ 購物 / 紀念品', color: '#6366f1' },
+      { key: 'insurance', name: '🛡️ 保險 / 簽證', color: '#f97316' },
+      { key: 'buffer', name: '💰 備用金', color: '#64748b' }
+    ];
+
+    let state = {
+      tripName: '',
+      travelers: 1,
+      days: 5,
+      currency: 'TWD',
+      items: {}
+    };
+
+    const $ = id => document.getElementById(id);
+
+    function initItems() {
+      categories.forEach(c => {
+        if (!state.items[c.key]) state.items[c.key] = [{ name: '', cost: 0 }];
+      });
+    }
+
+    function fmt(n) {
+      return '$' + Math.round(n).toLocaleString('zh-TW') + ' ' + (state.currency || '');
+    }
+
+    function drawChart(totals) {
+      const canvas = $('chartCanvas');
+      const ctx = canvas.getContext('2d');
+      const dpr = window.devicePixelRatio || 1;
+      const size = 220;
+      canvas.width = size * dpr;
+      canvas.height = size * dpr;
+      canvas.style.width = size + 'px';
+      canvas.style.height = size + 'px';
+      ctx.scale(dpr, dpr);
+
+      ctx.clearRect(0, 0, size, size);
+      const cx = size / 2, cy = size / 2, r = size * 0.38;
+      const grand = Object.values(totals).reduce((a, b) => a + b, 0);
+      if (grand === 0) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 20;
+        ctx.stroke();
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('尚無資料', cx, cy + 4);
+        $('legend').innerHTML = '';
+        return;
+      }
+
+      let start = -Math.PI / 2;
+      categories.forEach(c => {
+        const v = totals[c.key] || 0;
+        if (!v) return;
+        const angle = (v / grand) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, r, start, start + angle);
+        ctx.fillStyle = c.color;
+        ctx.fill();
+        start += angle;
+      });
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 0.6, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+
+      ctx.fillStyle = '#1e293b';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('總計', cx, cy - 5);
+      ctx.font = '11px sans-serif';
+      ctx.fillText(fmt(grand).replace(' ' + state.currency, ''), cx, cy + 10);
+
+      const legend = $('legend');
+      legend.innerHTML = categories.map(c => {
+        const v = totals[c.key] || 0;
+        const pct = grand ? Math.round((v / grand) * 100) : 0;
+        return v ? `<div class="legend-item"><div class="dot" style="background:${c.color}"></div><span>${c.name.replace(/^\S+ /, '')}</span><span>${pct}%</span></div>` : '';
+      }).join('');
+    }
+
+    function updateSummary() {
+      const totals = {};
+      let grand = 0;
+      categories.forEach(c => {
+        const sum = (state.items[c.key] || []).reduce((s, it) => s + (Number(it.cost) || 0), 0);
+        totals[c.key] = sum;
+        grand += sum;
+        const el = document.getElementById('cat-total-' + c.key);
+        if (el) el.textContent = fmt(sum);
+        const bar = document.getElementById('cat-progress-' + c.key);
+        if (bar) bar.style.width = (grand ? (totals[c.key] / grand) * 100 : 0) + '%';
+      });
+
+      const travelers = Math.max(1, Number(state.travelers) || 1);
+      const days = Math.max(1, Number(state.days) || 1);
+      $('grandTotal').textContent = fmt(grand);
+      $('perPerson').textContent = fmt(grand / travelers);
+      $('daysDisplay').textContent = days + ' 天';
+      $('dailyAvg').textContent = fmt(grand / days);
+
+      drawChart(totals);
+    }
+
+    function render() {
+      $('tripName').value = state.tripName;
+      $('currency').value = state.currency;
+      $('travelers').value = state.travelers;
+      $('days').value = state.days;
+
+      const container = $('categories');
+      container.innerHTML = '';
+      categories.forEach(c => {
+        const items = state.items[c.key] || [];
+        const div = document.createElement('section');
+        div.className = 'card category';
+        div.innerHTML = `
+          <div class="cat-header">
+            <h3>${c.name}</h3>
+            <div class="cat-total" id="cat-total-${c.key}">${fmt(0)}</div>
+          </div>
+          <div class="progress"><div class="progress-bar" id="cat-progress-${c.key}" style="background:${c.color}"></div></div>
+          <div id="rows-${c.key}"></div>
+          <button class="add-btn" data-cat="${c.key}">＋ 新增項目</button>
+        `;
+        container.appendChild(div);
+
+        const rows = div.querySelector(`#rows-${c.key}`);
+        if (items.length === 0) rows.innerHTML = '<div class="empty">尚無項目</div>';
+        items.forEach((it, idx) => {
+          const row = document.createElement('div');
+          row.className = 'item-row';
+          row.innerHTML = `
+            <input type="text" placeholder="項目名稱" value="${escapeHtml(it.name)}" data-cat="${c.key}" data-idx="${idx}" data-field="name" />
+            <input type="number" placeholder="0" min="0" value="${it.cost || ''}" data-cat="${c.key}" data-idx="${idx}" data-field="cost" />
+            <button class="del-btn" data-cat="${c.key}" data-idx="${idx}">🗑</button>
+          `;
+          rows.appendChild(row);
+        });
+      });
+
+      bindEvents();
+      updateSummary();
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function bindEvents() {
+      document.querySelectorAll('input[data-cat]').forEach(input => {
+        input.oninput = () => {
+          const cat = input.dataset.cat;
+          const idx = Number(input.dataset.idx);
+          const field = input.dataset.field;
+          state.items[cat][idx][field] = field === 'cost' ? Number(input.value) : input.value;
+          updateSummary();
+        };
+      });
+      document.querySelectorAll('.del-btn').forEach(btn => {
+        btn.onclick = () => {
+          const cat = btn.dataset.cat;
+          const idx = Number(btn.dataset.idx);
+          state.items[cat].splice(idx, 1);
+          if (state.items[cat].length === 0) state.items[cat].push({ name: '', cost: 0 });
+          render();
+        };
+      });
+      document.querySelectorAll('.add-btn').forEach(btn => {
+        btn.onclick = () => {
+          state.items[btn.dataset.cat].push({ name: '', cost: 0 });
+          render();
+        };
+      });
+    }
+
+    function readMeta() {
+      state.tripName = $('tripName').value;
+      state.currency = $('currency').value || 'TWD';
+      state.travelers = Number($('travelers').value) || 1;
+      state.days = Number($('days').value) || 1;
+    }
+
+    ['tripName', 'currency', 'travelers', 'days'].forEach(id => {
+      $(id).oninput = () => { readMeta(); updateSummary(); };
+    });
+
+    $('saveBtn').onclick = () => {
+      readMeta();
+      localStorage.setItem('travelBudgetV3', JSON.stringify(state));
+      alert('已儲存到瀏覽器');
+    };
+
+    $('exportBtn').onclick = () => {
+      readMeta();
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = (state.tripName || '旅遊預算') + '.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    $('importBtn').onclick = () => $('fileInput').click();
+
+    $('fileInput').onchange = e => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const p = JSON.parse(reader.result);
+          if (p && p.items) {
+            state = p;
+            initItems();
+            render();
+            alert('匯入成功');
+          } else {
+            alert('檔案格式錯誤');
+          }
+        } catch (err) {
+          alert('讀取失敗：' + err.message);
+        }
+      };
+      reader.readAsText(f);
+    };
+
+    $('resetBtn').onclick = () => {
+      if (confirm('確定重置？')) {
+        state = { tripName: '', travelers: 1, days: 5, currency: 'TWD', items: {} };
+        initItems();
+        render();
+      }
+    };
+
+    const saved = localStorage.getItem('travelBudgetV3');
+    if (saved) {
+      try { state = JSON.parse(saved); } catch (_) {}
+    }
+    initItems();
+    render();
+  </script>
+</body>
+</html>
